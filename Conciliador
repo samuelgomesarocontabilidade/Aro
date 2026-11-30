@@ -603,10 +603,90 @@ hr{
 
 }
 
+
+/* ============================================================
+   AUTENTICAÇÃO — LOGIN
+============================================================ */
+#login-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 12% 18%,rgba(72,150,220,.28),transparent 30%),radial-gradient(circle at 88% 82%,rgba(20,184,166,.22),transparent 32%),linear-gradient(135deg,#071a2e 0%,#102f50 52%,#0b243d 100%);overflow:auto}
+#login-screen.hidden{display:none}
+.login-orb{position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none;animation:loginFloat 9s ease-in-out infinite}
+.login-orb.one{width:260px;height:260px;background:rgba(65,150,220,.12);top:7%;left:7%}
+.login-orb.two{width:340px;height:340px;background:rgba(45,212,191,.09);right:5%;bottom:4%;animation-delay:-4s}
+@keyframes loginFloat{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-22px) translateX(12px)}}
+.login-layout{position:relative;z-index:1;width:min(100%,980px);display:grid;grid-template-columns:1.05fr .95fr;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.35);border-radius:24px;overflow:hidden;box-shadow:0 32px 90px rgba(0,0,0,.32);animation:loginIn .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes loginIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.login-brand{padding:54px 48px;background:linear-gradient(155deg,#123b63,#0b2945 70%,#0b2239);color:white;display:flex;flex-direction:column;justify-content:space-between;min-height:570px;position:relative;overflow:hidden}
+.login-brand:after{content:"";position:absolute;width:380px;height:380px;border:1px solid rgba(255,255,255,.09);border-radius:50%;right:-170px;bottom:-170px;box-shadow:0 0 0 35px rgba(255,255,255,.025),0 0 0 75px rgba(255,255,255,.02)}
+.login-brand-top,.login-brand-bottom{position:relative;z-index:1}
+.login-mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#60a5fa,#2dd4bf);display:grid;place-items:center;color:#09243d;font-size:25px;font-weight:900;box-shadow:0 10px 28px rgba(45,212,191,.2)}
+.login-brand h1{font-size:30px;line-height:1.15;letter-spacing:-.8px;margin:28px 0 14px;color:#fff}
+.login-brand p{font-size:14px;line-height:1.75;color:#c5d6e7;max-width:360px;margin:0}
+.login-points{display:grid;gap:15px;margin-top:35px}
+.login-point{display:flex;gap:12px;align-items:center;color:#e2edf7;font-size:13px}
+.login-point span:first-child{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#6ee7d0}
+.login-brand-bottom{font-size:11px;color:#8fa9c2;letter-spacing:.3px}
+.login-form-side{padding:54px 48px;display:flex;flex-direction:column;justify-content:center}
+.login-form-side h2{font-size:25px;letter-spacing:-.5px;color:#102f4e;margin:0 0 8px}
+.login-subtitle{font-size:13px;color:#738194;margin:0 0 28px;line-height:1.6}
+.login-field{margin-bottom:17px}
+.login-field label{display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:8px}
+.login-input-wrap{position:relative}
+.login-input{width:100%;height:48px;border:1px solid #dbe3ec;border-radius:11px;padding:0 14px;background:#f9fbfd;color:#172b40;font-size:14px;outline:none;transition:.2s}
+.login-input:focus{border-color:#3985bd;background:#fff;box-shadow:0 0 0 4px rgba(57,133,189,.12)}
+.login-submit{width:100%;height:49px;border:0;border-radius:11px;background:linear-gradient(100deg,#174d7b,#176a85);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 20px rgba(23,77,123,.2);transition:.2s;margin-top:6px}
+.login-submit:hover{transform:translateY(-1px);box-shadow:0 12px 25px rgba(23,77,123,.26)}
+.login-submit:disabled{opacity:.65;cursor:wait;transform:none}
+.login-links{display:flex;justify-content:space-between;gap:12px;margin-top:19px;flex-wrap:wrap}
+.login-link{border:0;background:none;padding:4px 0;color:#17648c;font-size:12px;font-weight:700;cursor:pointer}
+.login-link:hover{text-decoration:underline}
+.login-message{display:none;border-radius:10px;padding:11px 13px;font-size:12px;line-height:1.5;margin:0 0 16px}
+.login-message.show{display:block}
+.login-message.error{background:#fff0f0;border:1px solid #ffd3d3;color:#a12d36}
+.login-message.success{background:#eaf8f2;border:1px solid #c5ead9;color:#176447}
+.login-security{display:flex;align-items:center;gap:7px;margin-top:27px;color:#8a98a8;font-size:11px}
+.login-security svg{width:14px;height:14px}
+#btnLogout{margin-left:10px}
+@media(max-width:760px){.login-layout{grid-template-columns:1fr;max-width:480px}.login-brand{min-height:auto;padding:28px 30px}.login-brand h1{font-size:23px;margin:18px 0 8px}.login-points{display:none}.login-brand-bottom{margin-top:22px}.login-form-side{padding:34px 30px}.login-orb.one{width:150px;height:150px}}
+
 </style>
 </head>
 
 <body>
+
+<div id="login-screen">
+ <div class="login-orb one"></div><div class="login-orb two"></div>
+ <div class="login-layout">
+  <section class="login-brand">
+   <div class="login-brand-top">
+    <div class="login-mark">A</div>
+    <h1>Controle contábil.<br>Clareza em cada detalhe.</h1>
+    <p>Seu ambiente de trabalho para conciliações, análises e organização das rotinas contábeis.</p>
+    <div class="login-points">
+     <div class="login-point"><span>✓</span><span>Informações organizadas em um só lugar</span></div>
+     <div class="login-point"><span>✓</span><span>Acesso protegido por usuário</span></div>
+     <div class="login-point"><span>✓</span><span>Mais agilidade na rotina contábil</span></div>
+    </div>
+   </div>
+   <div class="login-brand-bottom">CONCILIADOR ARO · CONTÁBIL X FISCAL</div>
+  </section>
+  <section class="login-form-side">
+   <h2 id="login-title">Bem-vindo de volta</h2>
+   <p class="login-subtitle" id="login-subtitle">Entre com seu e-mail e senha para acessar o Conciliador.</p>
+   <div id="login-message" class="login-message"></div>
+   <form id="login-form">
+    <div class="login-field"><label for="login-email">E-MAIL</label><input class="login-input" id="login-email" type="email" autocomplete="username" placeholder="voce@empresa.com.br" required></div>
+    <div class="login-field"><label for="login-password">SENHA</label><input class="login-input" id="login-password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required></div>
+    <button class="login-submit" id="login-submit" type="submit">Entrar no sistema <span aria-hidden="true">→</span></button>
+   </form>
+   <div class="login-links">
+    <button class="login-link" id="login-forgot" type="button">Esqueci minha senha</button>
+    <button class="login-link" id="login-signup" type="button">Criar uma conta</button>
+   </div>
+   <div class="login-security">♢ Conexão segura · Autenticação Supabase</div>
+  </section>
+ </div>
+</div>
+
 
 <!-- ============================================================
      MENU LATERAL
@@ -717,6 +797,7 @@ hr{
         <div class="topbar-title">
             Conciliador Contábil x Fiscal
         </div>
+        <div style="display:flex;align-items:center;gap:10px"><span id="user-email-label" style="font-size:12px;color:#64748b"></span><button class="btn btn-small" id="btnLogout" type="button" onclick="sairSistema()">Sair</button></div>
 
         <div class="competencia-global">
 
@@ -7769,10 +7850,113 @@ function inicializar(){
 }
 
 
-window.addEventListener(
-    "load",
-    inicializar
-);
+
+/* ============================================================
+   SUPABASE AUTH — LOGIN E SESSÃO
+============================================================ */
+const SUPABASE_URL = "https://gwktepzpchkzcksxdugy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_-iqjNFWzC-EzV5LfTqDjFw_XNkdPcKk";
+let supabaseAuth = null;
+let appInitialized = false;
+let authMode = "login";
+
+function mostrarMensagemLogin(texto,tipo="error"){
+ const box=document.getElementById("login-message");
+ box.textContent=texto; box.className="login-message show "+tipo;
+}
+function limparMensagemLogin(){
+ const box=document.getElementById("login-message");
+ box.textContent=""; box.className="login-message";
+}
+function alternarModoLogin(modo){
+ authMode=modo; limparMensagemLogin();
+ const title=document.getElementById("login-title");
+ const subtitle=document.getElementById("login-subtitle");
+ const pass=document.getElementById("login-password");
+ const submit=document.getElementById("login-submit");
+ const signup=document.getElementById("login-signup");
+ const forgot=document.getElementById("login-forgot");
+ if(modo==="signup"){
+  title.textContent="Crie seu acesso"; subtitle.textContent="Cadastre seu e-mail e defina uma senha para acessar o sistema.";
+  pass.required=true; pass.autocomplete="new-password"; submit.innerHTML="Criar minha conta →";
+  signup.textContent="Já tenho uma conta"; forgot.style.display="none";
+ }else{
+  title.textContent="Bem-vindo de volta"; subtitle.textContent="Entre com seu e-mail e senha para acessar o Conciliador.";
+  pass.required=true; pass.autocomplete="current-password"; submit.innerHTML="Entrar no sistema →";
+  signup.textContent="Criar uma conta"; forgot.style.display="";
+ }
+}
+async function inicializarAutenticacao(){
+ const lib=document.createElement("script");
+ lib.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+ lib.onload=async()=>{
+  try{
+   supabaseAuth=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+   const {data,error}=await supabaseAuth.auth.getSession();
+   if(error) throw error;
+   if(data.session) entrarNoSistema(data.session);
+   supabaseAuth.auth.onAuthStateChange((event,session)=>{
+    if(session) entrarNoSistema(session);
+    else if(event==="SIGNED_OUT") sairVisualLogin();
+   });
+  }catch(err){mostrarMensagemLogin("Não foi possível iniciar a conexão segura. Atualize a página e tente novamente.");console.error(err);}
+ };
+ lib.onerror=()=>mostrarMensagemLogin("Falha ao carregar o serviço de autenticação. Verifique sua conexão.");
+ document.head.appendChild(lib);
+}
+function entrarNoSistema(session){
+ document.getElementById("login-screen").classList.add("hidden");
+ document.getElementById("user-email-label").textContent=session.user.email||"";
+ if(!appInitialized){appInitialized=true;inicializar();}
+}
+function sairVisualLogin(){
+ document.getElementById("login-screen").classList.remove("hidden");
+ document.getElementById("user-email-label").textContent="";
+ document.getElementById("login-password").value="";
+ appInitialized=false;
+}
+async function sairSistema(){
+ if(!supabaseAuth)return;
+ const {error}=await supabaseAuth.auth.signOut();
+ if(error) alert("Não foi possível sair: "+error.message);
+}
+document.getElementById("login-form").addEventListener("submit",async e=>{
+ e.preventDefault(); if(!supabaseAuth){mostrarMensagemLogin("O serviço ainda está conectando. Aguarde alguns segundos.");return;}
+ const email=document.getElementById("login-email").value.trim();
+ const password=document.getElementById("login-password").value;
+ const button=document.getElementById("login-submit");
+ button.disabled=true; button.textContent=authMode==="signup"?"Criando conta...":"Validando acesso...";
+ limparMensagemLogin();
+ try{
+  if(authMode==="signup"){
+   const {data,error}=await supabaseAuth.auth.signUp({email,password});
+   if(error)throw error;
+   if(data.session){mostrarMensagemLogin("Conta criada! Acesso liberado.","success");}
+   else{mostrarMensagemLogin("Cadastro recebido. Verifique seu e-mail para confirmar a conta e depois entre no sistema.","success");}
+  }else{
+   const {error}=await supabaseAuth.auth.signInWithPassword({email,password});
+   if(error)throw error;
+  }
+ }catch(err){
+  const msg=err.message||"Erro ao autenticar.";
+  mostrarMensagemLogin(/invalid login credentials/i.test(msg)?"E-mail ou senha incorretos. Confira os dados e tente novamente.":msg);
+ }finally{
+  button.disabled=false; button.textContent=authMode==="signup"?"Criar minha conta →":"Entrar no sistema →";
+ }
+});
+document.getElementById("login-signup").addEventListener("click",()=>{
+ alternarModoLogin(authMode==="signup"?"login":"signup");
+});
+document.getElementById("login-forgot").addEventListener("click",async()=>{
+ if(!supabaseAuth){mostrarMensagemLogin("Aguarde a conexão com o serviço de autenticação.");return;}
+ const email=document.getElementById("login-email").value.trim();
+ if(!email){mostrarMensagemLogin("Informe seu e-mail no campo acima para receber o link de recuperação.");return;}
+ const {error}=await supabaseAuth.auth.resetPasswordForEmail(email,{redirectTo:location.href});
+ if(error)mostrarMensagemLogin(error.message);
+ else mostrarMensagemLogin("Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.", "success");
+});
+
+document.addEventListener('DOMContentLoaded',inicializarAutenticacao);
 
 
 /* ============================================================
