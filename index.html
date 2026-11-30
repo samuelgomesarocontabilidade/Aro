@@ -783,6 +783,10 @@ hr{
         Lançamentos Contábeis
     </button>
 
+    <button onclick="abrirPagina('composicaoSaldos',this); carregarComposicoesSaldos()">
+        Composição de Saldos
+    </button>
+
 </div>
 
 
@@ -2367,6 +2371,39 @@ hr{
 
             </div>
 
+        </section>
+
+
+        <section id="page-composicaoSaldos" class="page">
+            <div class="page-header">
+                <div><h2>Composição de Saldos</h2><p>Registre e consulte a composição analítica dos saldos contábeis.</p></div>
+                <button class="btn btn-primary" onclick="novaComposicaoSaldo()">+ Nova composição</button>
+            </div>
+            <div class="card">
+                <div class="filters">
+                    <div class="field"><label>Empresa</label><input id="csFiltroEmpresa" placeholder="Pesquisar empresa"></div>
+                    <div class="field"><label>Competência</label><input id="csFiltroCompetencia" type="month"></div>
+                    <div class="filter-actions"><button class="btn btn-primary" onclick="carregarComposicoesSaldos()">Consultar</button></div>
+                </div>
+                <div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Competência</th><th>Conta</th><th>Classificação</th><th>Descrição</th><th>Saldo débito</th><th>Saldo crédito</th><th>Ações</th></tr></thead><tbody id="csTabela"><tr><td colspan="8">Carregando...</td></tr></tbody></table></div>
+            </div>
+            <div class="card" id="csEditor" style="display:none">
+                <div class="page-header"><div><h3 id="csEditorTitulo">Nova composição</h3><p>Preencha os dados do saldo e inclua os lançamentos que o compõem.</p></div></div>
+                <input type="hidden" id="csId">
+                <div class="grid">
+                    <div class="field"><label>Empresa</label><input id="csEmpresa" placeholder="Razão social / nome da empresa"></div>
+                    <div class="field"><label>Competência</label><input id="csCompetencia" type="month"></div>
+                    <div class="field"><label>Conta reduzida</label><input id="csConta" placeholder="Código da conta"></div>
+                    <div class="field"><label>Classificação</label><input id="csClassificacao" placeholder="Ex.: 1.1.01.001"></div>
+                    <div class="field"><label>Descrição da conta</label><input id="csDescricao" placeholder="Descrição"></div>
+                    <div class="field"><label>Saldo balancete - Débito</label><input id="csSaldoDebito" type="number" step="0.01" value="0"></div>
+                    <div class="field"><label>Saldo balancete - Crédito</label><input id="csSaldoCredito" type="number" step="0.01" value="0"></div>
+                    <div class="field"><label>Observação geral</label><input id="csObsGeral" placeholder="Observações"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px"><h3>Itens da composição</h3><button class="btn btn-small" onclick="adicionarItemComposicaoSaldo()">+ Adicionar item</button></div>
+                <div class="table-wrap"><table><thead><tr><th>Data</th><th>Histórico</th><th>Débito</th><th>Crédito</th><th>Observação</th><th>Documento suporte</th><th></th></tr></thead><tbody id="csItens"></tbody></table></div>
+                <div class="buttons" style="margin-top:18px"><button class="btn btn-primary" onclick="salvarComposicaoSaldo()">Salvar composição</button><button class="btn" onclick="cancelarEdicaoComposicaoSaldo()">Cancelar</button></div>
+            </div>
         </section>
 
     </div>
@@ -7849,6 +7886,65 @@ function inicializar(){
 
 }
 
+
+
+
+/* ============================================================
+   COMPOSIÇÃO DE SALDOS — SUPABASE
+============================================================ */
+function moedaCS(v){return Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function novaComposicaoSaldo(){
+ document.getElementById('csId').value='';
+ ['csEmpresa','csCompetencia','csConta','csClassificacao','csDescricao','csObsGeral'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('csSaldoDebito').value='0';document.getElementById('csSaldoCredito').value='0';
+ document.getElementById('csItens').innerHTML='';document.getElementById('csEditorTitulo').textContent='Nova composição';
+ document.getElementById('csEditor').style.display='block';adicionarItemComposicaoSaldo();
+ document.getElementById('csEditor').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelarEdicaoComposicaoSaldo(){document.getElementById('csEditor').style.display='none';}
+function adicionarItemComposicaoSaldo(item={}){
+ const tr=document.createElement('tr');
+ tr.innerHTML='<td><input type="date" class="csItemData" value="'+(item.data||'')+'"></td>'+
+ '<td><input class="csItemHistorico" placeholder="Histórico" value="'+escapeHtml(item.historico||'')+'"></td>'+
+ '<td><input type="number" step="0.01" class="csItemDebito" value="'+(item.debito||'')+'"></td>'+
+ '<td><input type="number" step="0.01" class="csItemCredito" value="'+(item.credito||'')+'"></td>'+
+ '<td><input class="csItemObs" placeholder="Observação" value="'+escapeHtml(item.observacao||'')+'"></td>'+
+ '<td><input class="csItemDocumento" placeholder="Documento" value="'+escapeHtml(item.documento_suporte||'')+'"></td>'+
+ '<td><button class="btn btn-small btn-danger" type="button">Excluir</button></td>';
+ tr.querySelector('button').onclick=()=>tr.remove();document.getElementById('csItens').appendChild(tr);
+}
+async function carregarComposicoesSaldos(){
+ const tbody=document.getElementById('csTabela');if(!supabaseAuth){tbody.innerHTML='<tr><td colspan="8">Conexão ainda não disponível.</td></tr>';return;}
+ tbody.innerHTML='<tr><td colspan="8">Carregando...</td></tr>';
+ let q=supabaseAuth.from('composicoes_saldos').select('*').order('competencia',{ascending:false}).order('empresa');
+ const emp=document.getElementById('csFiltroEmpresa').value.trim();const comp=document.getElementById('csFiltroCompetencia').value;
+ if(emp)q=q.ilike('empresa','%'+emp+'%');if(comp)q=q.eq('competencia',comp+'-01');
+ const {data,error}=await q;if(error){tbody.innerHTML='<tr><td colspan="8">Erro ao carregar: '+escapeHtml(error.message)+'</td></tr>';return;}
+ if(!data?.length){tbody.innerHTML='<tr><td colspan="8">Nenhuma composição cadastrada.</td></tr>';return;}
+ tbody.innerHTML=data.map(x=>'<tr><td>'+escapeHtml(x.empresa||'')+'</td><td>'+escapeHtml((x.competencia||'').slice(0,7))+'</td><td>'+escapeHtml(x.conta_reduzida||'')+'</td><td>'+escapeHtml(x.classificacao||'')+'</td><td>'+escapeHtml(x.descricao||'')+'</td><td>'+moedaCS(x.saldo_balancete_debito)+'</td><td>'+moedaCS(x.saldo_balancete_credito)+'</td><td><button class="btn btn-small" onclick="editarComposicaoSaldo(\''+x.id+'\')">Abrir</button> <button class="btn btn-small btn-danger" onclick="excluirComposicaoSaldo(\''+x.id+'\')">Excluir</button></td></tr>').join('');
+}
+async function editarComposicaoSaldo(id){
+ const {data,error}=await supabaseAuth.from('composicoes_saldos').select('*, composicoes_saldos_itens(*)').eq('id',id).single();
+ if(error){alert('Não foi possível abrir: '+error.message);return;}const x=data;
+ document.getElementById('csId').value=x.id;document.getElementById('csEmpresa').value=x.empresa||'';
+ document.getElementById('csCompetencia').value=(x.competencia||'').slice(0,7);document.getElementById('csConta').value=x.conta_reduzida||'';
+ document.getElementById('csClassificacao').value=x.classificacao||'';document.getElementById('csDescricao').value=x.descricao||'';
+ document.getElementById('csSaldoDebito').value=x.saldo_balancete_debito||0;document.getElementById('csSaldoCredito').value=x.saldo_balancete_credito||0;document.getElementById('csObsGeral').value=x.observacao_geral||'';
+ document.getElementById('csEditorTitulo').textContent='Editar composição';document.getElementById('csItens').innerHTML='';
+ (x.composicoes_saldos_itens||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).forEach(adicionarItemComposicaoSaldo);
+ document.getElementById('csEditor').style.display='block';document.getElementById('csEditor').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function salvarComposicaoSaldo(){
+ const id=document.getElementById('csId').value,comp=document.getElementById('csCompetencia').value;
+ const empresa=document.getElementById('csEmpresa').value.trim();if(!empresa||!comp){alert('Informe a empresa e a competência.');return;}
+ const payload={empresa,competencia:comp+'-01',conta_reduzida:document.getElementById('csConta').value.trim(),classificacao:document.getElementById('csClassificacao').value.trim(),descricao:document.getElementById('csDescricao').value.trim(),saldo_balancete_debito:Number(document.getElementById('csSaldoDebito').value||0),saldo_balancete_credito:Number(document.getElementById('csSaldoCredito').value||0),observacao_geral:document.getElementById('csObsGeral').value.trim()};
+ let parent;if(id){const r=await supabaseAuth.from('composicoes_saldos').update(payload).eq('id',id).select('id').single();if(r.error){alert('Erro ao atualizar: '+r.error.message);return;}parent=r.data.id;const d=await supabaseAuth.from('composicoes_saldos_itens').delete().eq('composicao_id',parent);if(d.error){alert('Erro ao atualizar os itens: '+d.error.message);return;}}
+ else{const r=await supabaseAuth.from('composicoes_saldos').insert(payload).select('id').single();if(r.error){alert('Erro ao salvar: '+r.error.message);return;}parent=r.data.id;}
+ const itens=[...document.querySelectorAll('#csItens tr')].map((tr,i)=>({composicao_id:parent,data:tr.querySelector('.csItemData').value||null,historico:tr.querySelector('.csItemHistorico').value.trim(),debito:Number(tr.querySelector('.csItemDebito').value||0),credito:Number(tr.querySelector('.csItemCredito').value||0),observacao:tr.querySelector('.csItemObs').value.trim(),documento_suporte:tr.querySelector('.csItemDocumento').value.trim(),ordem:i+1})).filter(x=>x.historico||x.data||x.debito||x.credito||x.observacao||x.documento_suporte);
+ if(itens.length){const r=await supabaseAuth.from('composicoes_saldos_itens').insert(itens);if(r.error){alert('Composição criada, mas houve erro nos itens: '+r.error.message);return;}}
+ alert('Composição salva com sucesso!');cancelarEdicaoComposicaoSaldo();carregarComposicoesSaldos();
+}
+async function excluirComposicaoSaldo(id){if(!confirm('Deseja excluir esta composição e seus itens?'))return;const {error}=await supabaseAuth.from('composicoes_saldos').delete().eq('id',id);if(error){alert('Erro ao excluir: '+error.message);return;}carregarComposicoesSaldos();}
 
 
 /* ============================================================
