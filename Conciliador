@@ -2391,7 +2391,7 @@ hr{
                 <div class="page-header"><div><h3 id="csEditorTitulo">Nova composição</h3><p>Preencha os dados do saldo e inclua os lançamentos que o compõem.</p></div></div>
                 <input type="hidden" id="csId">
                 <div class="grid">
-                    <div class="field"><label>Empresa</label><input id="csEmpresa" placeholder="Razão social / nome da empresa"></div>
+                    <div class="field"><label>Empresa</label><select id="csEmpresa"><option value="">Selecione uma empresa cadastrada</option></select></div>
                     <div class="field"><label>Competência</label><input id="csCompetencia" type="month"></div>
                     <div class="field"><label>Conta reduzida</label><input id="csConta" placeholder="Código da conta"></div>
                     <div class="field"><label>Classificação</label><input id="csClassificacao" placeholder="Ex.: 1.1.01.001"></div>
@@ -7893,7 +7893,24 @@ function inicializar(){
    COMPOSIÇÃO DE SALDOS — SUPABASE
 ============================================================ */
 function moedaCS(v){return Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function preencherEmpresasComposicaoSaldo(selecionada=''){
+ const sel=document.getElementById('csEmpresa');if(!sel)return;
+ const empresas=[...(db.empresas||[])].sort((a,b)=>(a.apelido||a.dominio||a.cnpj||'').localeCompare(b.apelido||b.dominio||b.cnpj||'','pt-BR'));
+ sel.innerHTML='<option value="">Selecione uma empresa cadastrada</option>';
+ empresas.forEach(e=>{
+  const nome=(e.apelido||e.dominio||e.cnpj||'Empresa sem identificação').trim();
+  const complemento=[e.cnpj,e.dominio&&e.dominio!==nome?e.dominio:''].filter(Boolean).join(' • ');
+  const valor=[nome,e.cnpj].filter(Boolean).join(' — ');
+  const op=document.createElement('option');op.value=valor;op.textContent=nome+(complemento?' • '+complemento:'');sel.appendChild(op);
+ });
+ if(selecionada&&!Array.from(sel.options).some(o=>o.value===selecionada)){
+  const op=document.createElement('option');op.value=selecionada;op.textContent=selecionada+' (empresa já utilizada)';sel.appendChild(op);
+ }
+ sel.value=selecionada||'';
+ if(empresas.length===0)sel.innerHTML='<option value="">Nenhuma empresa cadastrada em Cadastros → Matriz e Filiais</option>';
+}
 function novaComposicaoSaldo(){
+ preencherEmpresasComposicaoSaldo();
  document.getElementById('csId').value='';
  ['csEmpresa','csCompetencia','csConta','csClassificacao','csDescricao','csObsGeral'].forEach(id=>document.getElementById(id).value='');
  document.getElementById('csSaldoDebito').value='0';document.getElementById('csSaldoCredito').value='0';
@@ -7926,7 +7943,7 @@ async function carregarComposicoesSaldos(){
 async function editarComposicaoSaldo(id){
  const {data,error}=await supabaseAuth.from('composicoes_saldos').select('*, composicoes_saldos_itens(*)').eq('id',id).single();
  if(error){alert('Não foi possível abrir: '+error.message);return;}const x=data;
- document.getElementById('csId').value=x.id;document.getElementById('csEmpresa').value=x.empresa||'';
+ document.getElementById('csId').value=x.id;preencherEmpresasComposicaoSaldo(x.empresa||'');
  document.getElementById('csCompetencia').value=(x.competencia||'').slice(0,7);document.getElementById('csConta').value=x.conta_reduzida||'';
  document.getElementById('csClassificacao').value=x.classificacao||'';document.getElementById('csDescricao').value=x.descricao||'';
  document.getElementById('csSaldoDebito').value=x.saldo_balancete_debito||0;document.getElementById('csSaldoCredito').value=x.saldo_balancete_credito||0;document.getElementById('csObsGeral').value=x.observacao_geral||'';
