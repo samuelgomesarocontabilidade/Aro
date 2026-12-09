@@ -2410,13 +2410,7 @@ hr{
             </div>
         </section>
 
-    </div>
-
-</div>
-
-
-
-        <section id="page-integraDominio" class="page">
+<section id="page-integraDominio" class="page">
             <div class="page-header">
                 <div>
                     <h2>Integração Domínio</h2>
@@ -2463,6 +2457,14 @@ hr{
                 <p style="font-size:12px;color:#6b7280;margin-top:14px">A geração do TXT ficará disponível após conferirmos o layout exato que sua instalação do Domínio aceita, incluindo o conjunto de dados 3.1 e/ou o leiaute com separador.</p>
             </div>
         </section>
+
+    </div>
+
+</div>
+
+
+
+        
 
     <!-- ============================================================
      MODAL ACUMULADOR
