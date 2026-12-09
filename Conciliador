@@ -787,6 +787,10 @@ hr{
         Composição de Saldos
     </button>
 
+    <button onclick="abrirPagina('integraDominio',this)">
+        Integração Domínio
+    </button>
+
 </div>
 
 
@@ -2411,7 +2415,56 @@ hr{
 </div>
 
 
-<!-- ============================================================
+
+        <section id="page-integraDominio" class="page">
+            <div class="page-header">
+                <div>
+                    <h2>Integração Domínio</h2>
+                    <p>Importe relatórios do Domínio, confira os dados e prepare a integração contábil.</p>
+                </div>
+                <span class="badge blue">Fase 1 · Leitura de arquivos</span>
+            </div>
+            <div class="notice">
+                O ARO fará a leitura e a conferência dos arquivos localmente. Nesta etapa, nenhum dado é enviado ao Domínio nem gravado no banco. A geração definitiva será habilitada depois de validarmos os modelos reais de exportação e importação.
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>1. Importar Razão Contábil / Balancete</h3>
+                    <p style="font-size:12px;color:#6b7280">Selecione um relatório Excel exportado do Domínio.</p>
+                    <div class="file-input"><input type="file" id="dominioExcelFile" accept=".xlsx,.xls,.csv"></div>
+                    <div class="field" style="margin-top:12px">
+                        <label>Planilha</label>
+                        <select id="dominioExcelSheet" disabled><option value="">Aguardando arquivo</option></select>
+                    </div>
+                    <div id="dominioExcelStatus" class="notice">Nenhum arquivo selecionado.</div>
+                </div>
+                <div class="card">
+                    <h3>2. Analisar arquivo TXT do Domínio</h3>
+                    <p style="font-size:12px;color:#6b7280">Selecione um TXT de exemplo ou um arquivo já utilizado na importação contábil.</p>
+                    <div class="file-input"><input type="file" id="dominioTxtFile" accept=".txt"></div>
+                    <div id="dominioTxtStatus" class="notice">Nenhum arquivo selecionado.</div>
+                </div>
+            </div>
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                    <h3 style="margin:0">Prévia dos dados importados</h3>
+                    <button class="btn btn-small" type="button" onclick="limparArquivosDominio()">Limpar arquivos</button>
+                </div>
+                <div id="dominioPreview" class="empty">Selecione um arquivo Excel ou TXT para visualizar uma amostra.</div>
+            </div>
+            <div class="card">
+                <h3>Próximas etapas da integração</h3>
+                <div class="stats">
+                    <div class="stat"><div class="label">Entrada</div><div class="value" style="font-size:17px">Razão / Saldos</div></div>
+                    <div class="stat"><div class="label">Conferência</div><div class="value" style="font-size:17px">Conciliação</div></div>
+                    <div class="stat"><div class="label">Saída</div><div class="value" style="font-size:17px">TXT Domínio</div></div>
+                    <div class="stat"><div class="label">Controle</div><div class="value" style="font-size:17px">Histórico</div></div>
+                </div>
+                <p style="font-size:12px;color:#6b7280;margin-top:14px">A geração do TXT ficará disponível após conferirmos o layout exato que sua instalação do Domínio aceita, incluindo o conjunto de dados 3.1 e/ou o leiaute com separador.</p>
+            </div>
+        </section>
+
+    <!-- ============================================================
      MODAL ACUMULADOR
 ============================================================ -->
 
@@ -8096,6 +8149,111 @@ document.querySelectorAll(
     );
 
 });
+
+
+/* ============================================================
+   INTEGRAÇÃO DOMÍNIO — LEITURA E PRÉ-VALIDAÇÃO DE ARQUIVOS
+============================================================ */
+let dominioWorkbook = null;
+let dominioTxtLines = [];
+
+function dominioEscapar(valor){
+    return String(valor ?? "").replace(/[&<>"']/g, ch => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[ch]));
+}
+
+function dominioRenderTabela(rows, limite=15){
+    if(!rows || !rows.length) return '<div class="empty">A planilha não contém linhas para exibir.</div>';
+    const amostra=rows.slice(0,limite);
+    return '<div class="table-wrap"><table><tbody>' +
+        amostra.map((row,i)=>'<tr>'+row.map(cell=>i===0
+            ? '<th>'+dominioEscapar(cell)+'</th>'
+            : '<td>'+dominioEscapar(cell)+'</td>').join('')+'</tr>').join('')+
+        '</tbody></table></div><p style="font-size:11px;color:#6b7280">Exibindo '+amostra.length+' de '+rows.length+' linhas da amostra.</p>';
+}
+
+async function dominioLerExcel(file){
+    const status=document.getElementById("dominioExcelStatus");
+    const preview=document.getElementById("dominioPreview");
+    if(!file) return;
+    try{
+        const buffer=await file.arrayBuffer();
+        dominioWorkbook=XLSX.read(buffer,{type:"array",cellDates:true});
+        const sel=document.getElementById("dominioExcelSheet");
+        sel.innerHTML=dominioWorkbook.SheetNames.map((name,i)=>
+            '<option value="'+i+'">'+dominioEscapar(name)+'</option>').join('');
+        sel.disabled=false;
+        status.textContent="Arquivo carregado: "+file.name+" · "+dominioWorkbook.SheetNames.length+" planilha(s).";
+        dominioMostrarPlanilha();
+    }catch(err){
+        dominioWorkbook=null;
+        status.textContent="Não foi possível ler o arquivo: "+(err.message||err);
+        preview.innerHTML='<div class="empty">Falha na leitura do Excel.</div>';
+    }
+}
+
+function dominioMostrarPlanilha(){
+    if(!dominioWorkbook) return;
+    const idx=Number(document.getElementById("dominioExcelSheet").value||0);
+    const name=dominioWorkbook.SheetNames[idx];
+    const sheet=dominioWorkbook.Sheets[name];
+    const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
+    document.getElementById("dominioPreview").innerHTML=
+        '<h3>Excel · '+dominioEscapar(name)+'</h3>'+dominioRenderTabela(rows);
+}
+
+async function dominioLerTXT(file){
+    const status=document.getElementById("dominioTxtStatus");
+    const preview=document.getElementById("dominioPreview");
+    if(!file) return;
+    try{
+        const content=await file.text();
+        dominioTxtLines=content.replace(/^\uFEFF/,"").split(/\r?\n/).filter(line=>line.length>0);
+        const tamanhos=[...new Set(dominioTxtLines.slice(0,100).map(line=>line.length))];
+        const tipos={};
+        dominioTxtLines.forEach(line=>{
+            const tipo=(line.match(/^\|?(\d{2,4})\|?/)||[])[1]||"Não identificado";
+            tipos[tipo]=(tipos[tipo]||0)+1;
+        });
+        status.textContent="Arquivo carregado: "+file.name+" · "+dominioTxtLines.length+" linha(s) · Comprimentos iniciais: "+tamanhos.slice(0,8).join(", ");
+        const linhas=dominioTxtLines.slice(0,20);
+        preview.innerHTML='<h3>TXT · Estrutura detectada</h3>'+
+            '<p style="font-size:12px;color:#6b7280">Tipos de registro: '+dominioEscapar(JSON.stringify(tipos))+'</p>'+
+            '<div class="table-wrap"><table><thead><tr><th>Linha</th><th>Caracteres</th><th>Registro</th><th>Conteúdo inicial</th></tr></thead><tbody>'+
+            linhas.map((line,i)=>{
+                const tipo=(line.match(/^\|?(\d{2,4})\|?/)||[])[1]||"—";
+                return '<tr><td>'+(i+1)+'</td><td>'+line.length+'</td><td>'+dominioEscapar(tipo)+'</td><td style="font-family:monospace;white-space:pre-wrap">'+dominioEscapar(line.slice(0,180))+'</td></tr>';
+            }).join('')+'</tbody></table></div>'+
+            '<p style="font-size:11px;color:#6b7280">Amostra limitada às primeiras 20 linhas. O arquivo completo permanece apenas nesta sessão do navegador.</p>';
+    }catch(err){
+        dominioTxtLines=[];
+        status.textContent="Não foi possível ler o TXT: "+(err.message||err);
+        preview.innerHTML='<div class="empty">Falha na leitura do TXT.</div>';
+    }
+}
+
+function limparArquivosDominio(){
+    dominioWorkbook=null;
+    dominioTxtLines=[];
+    document.getElementById("dominioExcelFile").value="";
+    document.getElementById("dominioTxtFile").value="";
+    document.getElementById("dominioExcelSheet").innerHTML='<option value="">Aguardando arquivo</option>';
+    document.getElementById("dominioExcelSheet").disabled=true;
+    document.getElementById("dominioExcelStatus").textContent="Nenhum arquivo selecionado.";
+    document.getElementById("dominioTxtStatus").textContent="Nenhum arquivo selecionado.";
+    document.getElementById("dominioPreview").innerHTML="Selecione um arquivo Excel ou TXT para visualizar uma amostra.";
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+    const excel=document.getElementById("dominioExcelFile");
+    const txt=document.getElementById("dominioTxtFile");
+    const sheet=document.getElementById("dominioExcelSheet");
+    if(excel) excel.addEventListener("change",e=>dominioLerExcel(e.target.files[0]));
+    if(txt) txt.addEventListener("change",e=>dominioLerTXT(e.target.files[0]));
+    if(sheet) sheet.addEventListener("change",dominioMostrarPlanilha);
+});
+
 
 </script>
 
